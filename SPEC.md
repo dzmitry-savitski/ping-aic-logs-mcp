@@ -88,6 +88,37 @@ The MCP server loads credentials from the `.env` file in the project directory a
 - **30-day retention** - logs older than 30 days are not available
 - **Max 24-hour query window per request** - for longer ranges, multiple queries needed
 
+### Query Filter Syntax
+
+The API uses SCIM-like filter syntax:
+
+**Format:** `/path/to/field OPERATOR "value"`
+
+**Operators:**
+| Operator | Meaning | Example |
+|----------|---------|---------|
+| `eq` | Equals (exact match) | `/payload/level eq "ERROR"` |
+| `co` | Contains (substring) | `/payload co "authentication failed"` |
+| `sw` | Starts with (prefix) | `/payload/eventName sw "AM-"` |
+
+**Common payload fields by source:**
+
+| Source | Field | Description |
+|--------|-------|-------------|
+| am-authentication | `/payload/result` | `"SUCCESSFUL"` or `"FAILED"` |
+| am-authentication | `/payload/eventName` | `"AM-LOGIN-COMPLETED"`, `"AM-LOGOUT"`, etc. |
+| am-authentication | `/payload/entries/info/treeName` | Authentication journey name |
+| am-access | `/payload/http/response/status` | HTTP status code |
+| am-access | `/payload/client/ip` | Client IP address |
+| am-access | `/payload/http/request/path` | Request path |
+| am-core | `/payload/level` | `"DEBUG"`, `"INFO"`, `"WARNING"`, `"ERROR"` |
+| am-activity | `/payload/eventName` | `"AM-SESSION-CREATED"`, `"AM-SESSION-DESTROYED"` |
+
+**Notes:**
+- Use `/payload co "text"` to search entire payload as string
+- Array fields: don't include array index (use `/payload/principal` not `/payload/principal/0`)
+- String values must be in double quotes
+
 ---
 
 ## MCP Tools
@@ -100,8 +131,8 @@ Query logs with filtering and pagination. Supports searching back up to 30 days.
 |------|------|----------|-------------|
 | `source` | enum | Yes | `am-authentication`, `am-access`, `am-activity`, `am-core`, `am-everything` |
 | `beginTime` | string | Yes | ISO8601 datetime (e.g., `2024-01-10T00:00:00Z`) |
-| `endTime` | string | No | ISO8601 datetime (default: now). Max 24h after beginTime. |
-| `filter` | string | No | Query filter (e.g., `/payload/level eq "ERROR"`) |
+| `endTime` | string | No | ISO8601 datetime (default: now). Max 24h after beginTime per API call. |
+| `filter` | string | No | Query filter using SCIM-like syntax (see above) |
 | `transactionId` | string | No | Filter by transaction ID |
 | `maxResults` | number | No | Max results to return (default: 100, max: 1000) |
 
@@ -111,9 +142,10 @@ Query logs with filtering and pagination. Supports searching back up to 30 days.
 - Example: 10-day search = up to 10 API calls (one per day)
 
 **Example queries:**
-- "Search am-authentication logs from January 10th to January 11th"
-- "Find logs with transaction ID abc123 from last week"
-- "Search am-access logs for errors on January 5th"
+- "Search am-authentication for failed logins": `source=am-authentication, filter=/payload/result eq "FAILED"`
+- "Find errors in am-core": `source=am-core, filter=/payload/level eq "ERROR"`
+- "Search by transaction ID": `source=am-everything, transactionId=abc-123-def`
+- "Find OAuth2 requests": `source=am-access, filter=/payload/http/request/path co "/oauth2"`
 
 ### 2. `get_log_sources`
 List available log sources and their descriptions (informational).
@@ -218,4 +250,4 @@ After implementation, verify by:
 
 ---
 
-## Status: AWAITING APPROVAL
+## Status: IMPLEMENTED
