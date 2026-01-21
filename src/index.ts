@@ -9,6 +9,7 @@ import {
 
 import { searchLogs, searchLogsSchema } from './tools/search-logs.js';
 import { getLogSources } from './tools/get-log-sources.js';
+import { getCurrentTime } from './tools/get-current-time.js';
 
 // Validate config at startup (will throw if invalid)
 import './config.js';
@@ -75,6 +76,15 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
           required: [],
         },
       },
+      {
+        name: 'get_current_time',
+        description: 'Get current date/time in ISO8601 format for use with search_logs.',
+        inputSchema: {
+          type: 'object',
+          properties: {},
+          required: [],
+        },
+      },
     ],
   };
 });
@@ -107,6 +117,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     case 'get_log_sources': {
       const result = await getLogSources();
+      return {
+        content: [{ type: 'text', text: result }],
+      };
+    }
+
+    case 'get_current_time': {
+      const result = await getCurrentTime();
       return {
         content: [{ type: 'text', text: result }],
       };
