@@ -154,6 +154,13 @@ List available log sources and their descriptions (informational).
 
 **Returns:** List of available AM log sources with descriptions.
 
+### 3. `get_current_time`
+Get current date/time in ISO8601 format for use with `search_logs`.
+
+**Parameters:** None
+
+**Returns:** Current time in ISO8601 format and Unix timestamp.
+
 ---
 
 ## Security Measures
@@ -187,7 +194,8 @@ ping-aic-logs-mcp/
 │   ├── ping-aic-client.ts    # Ping AIC API client
 │   ├── tools/
 │   │   ├── search-logs.ts    # Main search tool with multi-day support
-│   │   └── get-log-sources.ts
+│   │   ├── get-log-sources.ts
+│   │   └── get-current-time.ts
 │   └── types.ts              # TypeScript interfaces
 ├── package.json
 ├── tsconfig.json
